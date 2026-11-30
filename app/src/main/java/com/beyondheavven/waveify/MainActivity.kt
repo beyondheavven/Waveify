@@ -1,4 +1,6 @@
 ﻿package com.beyondheavven.waveify
+import android.Manifest
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -44,6 +46,9 @@ class MainActivity : ComponentActivity() {
         AsciiSettings.init(this)
         AppearanceSettings.init(this)
         SoundCloudAuthManager.init(this)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU){
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 101)
+        }
         setContent {
             val themeMode = AppearanceSettings.themeMode
             WaveifyTheme(themeMode = themeMode) {
@@ -53,7 +58,6 @@ class MainActivity : ComponentActivity() {
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
                     containerColor = MaterialTheme.colorScheme.background,
-                    topBar = { NameGreeting() },
                     bottomBar = {
                         Column {
                             MiniPlayer(onClick = { isFullPlayerVisible = true })
