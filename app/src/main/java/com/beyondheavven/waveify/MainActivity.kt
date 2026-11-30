@@ -53,6 +53,7 @@ class MainActivity : ComponentActivity() {
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
                     containerColor = MaterialTheme.colorScheme.background,
+                    topBar = { NameGreeting() },
                     bottomBar = {
                         Column {
                             MiniPlayer(onClick = { isFullPlayerVisible = true })

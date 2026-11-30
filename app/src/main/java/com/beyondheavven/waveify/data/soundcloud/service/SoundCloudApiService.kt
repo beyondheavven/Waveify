@@ -87,6 +87,19 @@ interface SoundCloudApiService {
         limit: Int = 20
     )
 
+    @GET("/me")
+    suspend fun me()
+
+    @GET("/me/feed")
+    suspend fun getFeed(
+
+        @Query("access")
+        access: String = "preview",
+
+        @Query("limit")
+        limit: Int
+    )
+
     @POST("/sign-out")
     suspend fun signOut()
 

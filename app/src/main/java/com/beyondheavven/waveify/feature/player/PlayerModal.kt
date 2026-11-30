@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -40,12 +39,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.beyondheavven.waveify.core.model.TrackSource
 import com.beyondheavven.waveify.core.model.formatDuration
 import com.beyondheavven.waveify.feature.player.soundcloud.SoundCloudPlayerManager
+import com.beyondheavven.waveify.feature.player.spotify.SpotifyPlayerManager
 import com.beyondheavven.waveify.feature.player.waveify.WaveifyPlayer
 import com.beyondheavven.waveify.core.ui.cover.CoverSize
 import com.beyondheavven.waveify.core.ui.cover.WaveifyCover
-import com.beyondheavven.waveify.core.ui.oscilloscope.WaveifyOscilloscope
+import com.beyondheavven.waveify.core.ui.visualizer.WaveifyVisualizer
 import com.beyondheavven.waveify.theme.WaveifyColors
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -56,6 +57,10 @@ fun PlayerModal(
     val track = WaveifyPlayer.currentTrack ?: return
     val context = LocalContext.current
     val palette = WaveifyColors.current
+    val isPlaying = when (track.source) {
+        TrackSource.SOUNDCLOUD -> SoundCloudPlayerManager.isPlayingSc
+        TrackSource.SPOTIFY -> SpotifyPlayerManager.isPlaying
+    }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
@@ -147,9 +152,9 @@ fun PlayerModal(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            WaveifyOscilloscope(
+            WaveifyVisualizer(
                 source = WaveifyPlayer.currentTrack?.source,
-                isPlaying = WaveifyPlayer.isPlaying,
+                isPlaying = isPlaying,
                 realWaveData = SoundCloudPlayerManager.currentWaveform,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -215,7 +220,7 @@ fun PlayerModal(
                 ) {
                     IconButton(onClick = { WaveifyPlayer.togglePlayPause() }) {
                         Icon(
-                            imageVector = if (WaveifyPlayer.isPlaying) {
+                            imageVector = if (isPlaying) {
                                 Icons.Default.Pause
                             } else {
                                 Icons.Default.PlayArrow
