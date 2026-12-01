@@ -61,6 +61,7 @@ android {
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar", "*.aar"))))
+    implementation(libs.androidx.media3.session)
     implementation(libs.google.gson)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
