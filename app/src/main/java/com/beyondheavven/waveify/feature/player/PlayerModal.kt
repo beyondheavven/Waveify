@@ -33,6 +33,14 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.beyondheavven.waveify.core.player.RepeatMode
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -80,6 +88,10 @@ fun PlayerModal(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     val layout = LocalWindowLayout.current
+    var showQueue by remember { mutableStateOf(false) }
+    if (showQueue) {
+        QueueSheet(onDismiss = { showQueue = false })
+    }
     val sheetScroll = rememberScrollState()
 
     val playerCover: @Composable (Modifier) -> Unit = { coverModifier ->
@@ -177,6 +189,17 @@ fun PlayerModal(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val queue = WaveifyPlayer.queue
+            val inactiveTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+            IconButton(onClick = { WaveifyPlayer.toggleShuffle() }) {
+                Icon(
+                    imageVector = Icons.Rounded.Shuffle,
+                    contentDescription = if (queue.shuffle) "Shuffle on" else "Shuffle off",
+                    tint = if (queue.shuffle) MaterialTheme.colorScheme.primary else inactiveTint,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+
             IconButton(onClick = { WaveifyPlayer.previous(context) }) {
                 Icon(
                     imageVector = Icons.Default.SkipPrevious,
@@ -213,6 +236,19 @@ fun PlayerModal(
                     contentDescription = "Next",
                     tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(32.dp)
+                )
+            }
+
+            IconButton(onClick = { WaveifyPlayer.cycleRepeat() }) {
+                Icon(
+                    imageVector = if (queue.repeat == RepeatMode.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+                    contentDescription = when (queue.repeat) {
+                        RepeatMode.OFF -> "Repeat off"
+                        RepeatMode.ALL -> "Repeat all"
+                        RepeatMode.ONE -> "Repeat one"
+                    },
+                    tint = if (queue.repeat == RepeatMode.OFF) inactiveTint else MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(24.dp)
                 )
             }
         }
@@ -264,7 +300,14 @@ fun PlayerModal(
                         color = palette.muted
                     )
                     Spacer(modifier = Modifier.weight(1f))
-                    Spacer(modifier = Modifier.size(48.dp))
+                    IconButton(onClick = { showQueue = true }) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.QueueMusic,
+                            contentDescription = "Queue",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 }
 
                 if (layout.playerTwoPane) {

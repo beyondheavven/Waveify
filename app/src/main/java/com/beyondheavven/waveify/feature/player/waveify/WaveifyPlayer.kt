@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.beyondheavven.waveify.core.model.TrackSource
 import com.beyondheavven.waveify.core.model.TrackUiModel
+import com.beyondheavven.waveify.core.player.PlaybackQueue
 import com.beyondheavven.waveify.feature.player.soundcloud.SoundCloudPlayerManager
 import com.beyondheavven.waveify.feature.player.spotify.SpotifyPlayerManager
 import com.beyondheavven.waveify.feature.player.cover.CoverTintManager
@@ -23,6 +24,8 @@ import kotlin.time.Duration.Companion.milliseconds
 
 object WaveifyPlayer {
 
+    private const val RESTART_THRESHOLD_MS = 3_000L
+
     private val scope = CoroutineScope(Dispatchers.Main.immediate)
 
     private var progressJob: Job? = null
@@ -30,7 +33,11 @@ object WaveifyPlayer {
     var currentTrack by mutableStateOf<TrackUiModel?>(null)
         private set
 
-    private var currentPlaylist: List<TrackUiModel> = emptyList()
+    /** Play order with shuffle and repeat; the UI reads it for the controls and "up next". */
+    var queue by mutableStateOf(PlaybackQueue<TrackUiModel>())
+        private set
+
+    private var appContext: Context? = null
 
     var isPlaying by mutableStateOf(false)
         private set
@@ -61,8 +68,15 @@ object WaveifyPlayer {
     }
 
     fun play(track: TrackUiModel, playlist: List<TrackUiModel>, context: Context) {
+        val list = if (playlist.any { it.id == track.id }) playlist else listOf(track) + playlist
+        queue = queue.start(list, list.indexOfFirst { it.id == track.id })
+        startCurrent(context)
+    }
+
+    private fun startCurrent(context: Context) {
+        val track = queue.current ?: return
+        appContext = context.applicationContext
         currentTrack = track
-        currentPlaylist = playlist
         currentPositionMs = 0L
 
         durationMs = if (track.durationMs > 0) track.durationMs else 1L
@@ -113,19 +127,56 @@ object WaveifyPlayer {
     }
 
     fun next(context: Context) {
-        if (currentPlaylist.isEmpty()) return
-        val currentIndex = currentPlaylist.indexOfFirst { it.id == currentTrack?.id }
-        if (currentIndex != -1 && currentIndex < currentPlaylist.size - 1) {
-            play(currentPlaylist[currentIndex + 1], currentPlaylist, context)
-        }
+        val nextQueue = queue.next() ?: return
+        queue = nextQueue
+        startCurrent(context)
     }
 
+    /** Like most players: restarts the track if it has played for a while, else goes back. */
     fun previous(context: Context) {
-        if (currentPlaylist.isEmpty()) return
-        val currentIndex = currentPlaylist.indexOfFirst { it.id == currentTrack?.id }
-        if (currentIndex > 0) {
-            play(currentPlaylist[currentIndex - 1], currentPlaylist, context)
+        val previousQueue = queue.previous()
+        if (currentPositionMs > RESTART_THRESHOLD_MS || previousQueue == null) {
+            seekTo(0L)
+            return
         }
+        queue = previousQueue
+        startCurrent(context)
+    }
+
+    /** Called by the source players when the current track finished on its own. */
+    fun onTrackEnded() {
+        val context = appContext ?: return
+        val nextQueue = queue.next(auto = true)
+        if (nextQueue == null) {
+            isPlaying = false
+            currentPositionMs = 0L
+            return
+        }
+        queue = nextQueue
+        startCurrent(context)
+    }
+
+    fun toggleShuffle() {
+        queue = queue.withShuffle(!queue.shuffle)
+    }
+
+    fun cycleRepeat() {
+        queue = queue.cycleRepeat()
+    }
+
+    /** Jumps to a track from the "up next" list. */
+    fun skipTo(upNextIndex: Int, context: Context) {
+        val target = queue.skipTo(upNextIndex) ?: return
+        queue = target
+        startCurrent(context)
+    }
+
+    fun removeFromQueue(upNextIndex: Int) {
+        queue = queue.removeUpNext(upNextIndex)
+    }
+
+    fun playNext(track: TrackUiModel) {
+        queue = queue.playNext(track)
     }
 
     fun seekTo(positionMs: Long) {

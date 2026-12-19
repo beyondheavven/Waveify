@@ -151,6 +151,9 @@ object SoundCloudPlayerManager {
                             }
                             appContext?.let { attachVisualizer(it) }
                         }
+                        if (playbackState == Player.STATE_ENDED) {
+                            WaveifyPlayer.onTrackEnded()
+                        }
                     }
 
                     override fun onPlayerError(error: PlaybackException) {
