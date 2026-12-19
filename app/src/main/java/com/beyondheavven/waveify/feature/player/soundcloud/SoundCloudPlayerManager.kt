@@ -11,7 +11,6 @@ import androidx.annotation.OptIn
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -97,8 +96,15 @@ object SoundCloudPlayerManager {
         player.prepare()
         player.play()
 
+        // A plain start: Media3 promotes MusicService to the foreground itself once it posts the
+        // playback notification. startForegroundService() would crash the app if that takes
+        // longer than the system deadline (ForegroundServiceDidNotStartInTimeException).
         val serviceIntent = Intent(context.applicationContext, MusicService::class.java)
-        ContextCompat.startForegroundService(context.applicationContext, serviceIntent)
+        try {
+            context.applicationContext.startService(serviceIntent)
+        } catch (e: IllegalStateException) {
+            Log.w(TAG, "MusicService could not be started from the background: ${e.message}")
+        }
     }
 
     @OptIn(UnstableApi::class)
