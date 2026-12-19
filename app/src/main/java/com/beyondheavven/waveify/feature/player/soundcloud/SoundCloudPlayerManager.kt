@@ -19,8 +19,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import com.beyondheavven.waveify.core.model.TrackUiModel
 import com.beyondheavven.waveify.data.soundcloud.client.SoundCloudClient
-import com.beyondheavven.waveify.feature.player.visualizer.AudioPermissionManager
-import com.beyondheavven.waveify.feature.player.visualizer.AudioWaveformTracker
+import com.beyondheavven.waveify.feature.player.visualizer.AudioReactiveEngine
 import com.beyondheavven.waveify.feature.player.waveify.WaveifyPlayer
 import com.beyondheavven.waveify.service.MusicService
 import kotlinx.coroutines.CoroutineScope
@@ -31,11 +30,6 @@ import kotlinx.coroutines.withContext
 object SoundCloudPlayerManager {
 
     private const val TAG = "SoundCloudPlayer"
-
-    private val audioTracker = AudioWaveformTracker()
-
-    var currentWaveform by mutableStateOf<ByteArray?>(null)
-        private set
 
     private var exoPlayer: ExoPlayer? = null
 
@@ -105,19 +99,12 @@ object SoundCloudPlayerManager {
 
         val serviceIntent = Intent(context.applicationContext, MusicService::class.java)
         ContextCompat.startForegroundService(context.applicationContext, serviceIntent)
-
-        audioTracker.onWaveformUpdate = { data ->
-            currentWaveform = data
-        }
     }
 
     @OptIn(UnstableApi::class)
     private fun attachVisualizer(context: Context) {
-        AudioPermissionManager.request(context) { granted ->
-            if (!granted) return@request
-            val sessionId = exoPlayer?.audioSessionId ?: return@request
-            audioTracker.attachTo(sessionId)
-        }
+        val sessionId = exoPlayer?.audioSessionId ?: return
+        AudioReactiveEngine.attachToSession(context, sessionId)
     }
 
     fun pause() {
@@ -178,11 +165,10 @@ object SoundCloudPlayerManager {
     }
 
     fun release(){
-        audioTracker.release()
+        AudioReactiveEngine.release()
         exoPlayer?.release()
         exoPlayer = null
         appContext = null
         isPlayingSc = false
-        currentWaveform = null
     }
 }

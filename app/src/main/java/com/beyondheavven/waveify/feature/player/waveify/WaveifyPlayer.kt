@@ -10,6 +10,8 @@ import com.beyondheavven.waveify.core.model.TrackSource
 import com.beyondheavven.waveify.core.model.TrackUiModel
 import com.beyondheavven.waveify.feature.player.soundcloud.SoundCloudPlayerManager
 import com.beyondheavven.waveify.feature.player.spotify.SpotifyPlayerManager
+import com.beyondheavven.waveify.feature.player.cover.CoverTintManager
+import com.beyondheavven.waveify.feature.player.visualizer.AudioReactiveEngine
 import com.beyondheavven.waveify.service.MusicService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -64,11 +66,13 @@ object WaveifyPlayer {
         currentPositionMs = 0L
 
         durationMs = if (track.durationMs > 0) track.durationMs else 1L
+        CoverTintManager.update(context, track.coverUrl)
 
         when (track.source) {
             TrackSource.SPOTIFY -> {
                 SoundCloudPlayerManager.pause()
                 SpotifyPlayerManager.play(track.id, context)
+                AudioReactiveEngine.attachToOutputMix(context)
             }
 
             TrackSource.SOUNDCLOUD -> {
