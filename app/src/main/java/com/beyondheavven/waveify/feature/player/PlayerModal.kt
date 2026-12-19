@@ -1,6 +1,14 @@
 package com.beyondheavven.waveify.feature.player
 
 import androidx.compose.foundation.background
+import android.os.Build
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
+import com.beyondheavven.waveify.core.ui.glass.AuroraBackground
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -216,81 +224,117 @@ fun PlayerModal(
         containerColor = MaterialTheme.colorScheme.background,
         dragHandle = null
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .then(
-                    if (layout.playerTwoPane) Modifier else Modifier.verticalScroll(sheetScroll)
-                )
-                .padding(horizontal = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Box(
+        Box {
+            PlayerBackdrop(coverUrl = track.coverUrl, modifier = Modifier.matchParentSize())
+            Column(
                 modifier = Modifier
-                    .size(width = 36.dp, height = 4.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(palette.subtleBorder)
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onDismiss) {
-                    Icon(
-                        imageVector = Icons.Default.KeyboardArrowDown,
-                        contentDescription = "Close",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(26.dp)
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .then(
+                        if (layout.playerTwoPane) Modifier else Modifier.verticalScroll(sheetScroll)
                     )
-                }
-                Spacer(modifier = Modifier.weight(1f))
-                Text(
-                    text = "NOW PLAYING",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = palette.muted
-                )
-                Spacer(modifier = Modifier.weight(1f))
-                Spacer(modifier = Modifier.size(48.dp))
-            }
-
-            if (layout.playerTwoPane) {
-                Row(
+                    .padding(horizontal = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(32.dp),
+                        .size(width = 36.dp, height = 4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(palette.subtleBorder)
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        modifier = Modifier.weight(0.42f),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        playerCover(
-                            Modifier
-                                .widthIn(max = (layout.height - 120.dp).coerceAtLeast(160.dp))
-                                .fillMaxWidth()
+                    IconButton(onClick = onDismiss) {
+                        Icon(
+                            imageVector = Icons.Default.KeyboardArrowDown,
+                            contentDescription = "Close",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(26.dp)
                         )
                     }
-                    Column(
-                        modifier = Modifier
-                            .weight(0.58f)
-                            .verticalScroll(rememberScrollState())
-                    ) {
-                        playerDetails()
-                    }
+                    Spacer(modifier = Modifier.weight(1f))
+                    Text(
+                        text = "NOW PLAYING",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.muted
+                    )
+                    Spacer(modifier = Modifier.weight(1f))
+                    Spacer(modifier = Modifier.size(48.dp))
                 }
-            } else {
-                Spacer(modifier = Modifier.height(16.dp))
-                playerCover(Modifier.fillMaxWidth(0.82f))
-                Spacer(modifier = Modifier.height(32.dp))
-                playerDetails()
-            }
 
-            Spacer(modifier = Modifier.height(8.dp))
+                if (layout.playerTwoPane) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(32.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier.weight(0.42f),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            playerCover(
+                                Modifier
+                                    .widthIn(max = (layout.height - 120.dp).coerceAtLeast(160.dp))
+                                    .fillMaxWidth()
+                            )
+                        }
+                        Column(
+                            modifier = Modifier
+                                .weight(0.58f)
+                                .verticalScroll(rememberScrollState())
+                        ) {
+                            playerDetails()
+                        }
+                    }
+                } else {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    playerCover(Modifier.fillMaxWidth(0.82f))
+                    Spacer(modifier = Modifier.height(32.dp))
+                    playerDetails()
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+            }
         }
+    }
+}
+
+/** Cover-tinted aurora with the cover itself blurred on top, darkened for readable controls. */
+@Composable
+private fun PlayerBackdrop(coverUrl: String?, modifier: Modifier = Modifier) {
+    val palette = WaveifyColors.current
+    Box(modifier = modifier) {
+        AuroraBackground(modifier = Modifier.matchParentSize())
+        // Modifier.blur needs Android 12+; on older versions the sharp cover would be too busy.
+        if (!coverUrl.isNullOrEmpty() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            AsyncImage(
+                model = coverUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .matchParentSize()
+                    .blur(80.dp, BlurredEdgeTreatment.Rectangle)
+                    .alpha(if (palette.isDark) 0.5f else 0.4f)
+            )
+        }
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            palette.glassBase.copy(alpha = 0.25f),
+                            palette.glassBase.copy(alpha = 0.7f)
+                        )
+                    )
+                )
+        )
     }
 }

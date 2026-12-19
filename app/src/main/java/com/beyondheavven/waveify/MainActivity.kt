@@ -7,11 +7,24 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import com.beyondheavven.waveify.core.ui.glass.AuroraBackground
+import com.beyondheavven.waveify.core.ui.glass.LocalHazeState
+import com.beyondheavven.waveify.core.ui.glass.glassBar
+import com.beyondheavven.waveify.feature.player.cover.CoverTintManager
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.widthIn
@@ -23,8 +36,6 @@ import com.beyondheavven.waveify.core.ui.adaptive.LocalWindowLayout
 import com.beyondheavven.waveify.core.ui.adaptive.ProvideWindowLayout
 import com.beyondheavven.waveify.navigation.WaveifyNavigationRail
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -66,80 +77,10 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             val themeMode = AppearanceSettings.themeMode
-            WaveifyTheme(themeMode = themeMode) {
+            val coverTint by CoverTintManager.tint.collectAsState()
+            WaveifyTheme(themeMode = themeMode, tint = coverTint) {
                 ProvideWindowLayout {
-                    val layout = LocalWindowLayout.current
-                    var currentTab by rememberSaveable { mutableStateOf(NavigationItem.HOME) }
-                    var isFullPlayerVisible by rememberSaveable { mutableStateOf(false) }
-
-                    val miniPlayer: @Composable () -> Unit = {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .wrapContentWidth(Alignment.CenterHorizontally)
-                                .widthIn(max = layout.maxContentWidth)
-                        ) {
-                            MiniPlayer(onClick = { isFullPlayerVisible = true })
-                        }
-                    }
-
-                    if (layout.useNavigationRail) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(MaterialTheme.colorScheme.background)
-                        ) {
-                            WaveifyNavigationRail(
-                                selectedItem = currentTab,
-                                onItemSelected = { currentTab = it }
-                            )
-                            Scaffold(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight(),
-                                containerColor = MaterialTheme.colorScheme.background,
-                                bottomBar = {
-                                    Column(modifier = Modifier.navigationBarsPadding()) {
-                                        miniPlayer()
-                                    }
-                                }
-                            ) { innerPadding ->
-                                AdaptiveContent {
-                                    TabContent(
-                                        tab = currentTab,
-                                        padding = innerPadding,
-                                        onTabChange = { currentTab = it }
-                                    )
-                                }
-                            }
-                        }
-                    } else {
-                        Scaffold(
-                            modifier = Modifier.fillMaxSize(),
-                            containerColor = MaterialTheme.colorScheme.background,
-                            bottomBar = {
-                                Column {
-                                    miniPlayer()
-                                    NavigationBar(
-                                        selectedItem = currentTab,
-                                        onItemSelected = { currentTab = it }
-                                    )
-                                }
-                            }
-                        ) { innerPadding ->
-                            AdaptiveContent {
-                                TabContent(
-                                    tab = currentTab,
-                                    padding = innerPadding,
-                                    onTabChange = { currentTab = it }
-                                )
-                            }
-                        }
-                    }
-
-                    if (isFullPlayerVisible) {
-                        PlayerModal(onDismiss = { isFullPlayerVisible = false })
-                    }
+                    WaveifyApp()
                 }
             }
         }
@@ -148,6 +89,92 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         SpotifyPlayerManager.disconnect()
+    }
+}
+
+/**
+ * Screens scroll over the cover-tinted aurora; navigation and the mini player float on top
+ * as frosted glass that blurs whatever scrolls behind them.
+ */
+@Composable
+private fun WaveifyApp() {
+    val layout = LocalWindowLayout.current
+    val density = LocalDensity.current
+    val hazeState = rememberHazeState()
+    var currentTab by rememberSaveable { mutableStateOf(NavigationItem.HOME) }
+    var isFullPlayerVisible by rememberSaveable { mutableStateOf(false) }
+    var bottomBarHeight by remember { mutableStateOf(0.dp) }
+    var railWidth by remember { mutableStateOf(0.dp) }
+
+    val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val contentPadding = PaddingValues(top = topInset, bottom = bottomBarHeight)
+
+    CompositionLocalProvider(LocalHazeState provides hazeState) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .hazeSource(hazeState)
+            ) {
+                AuroraBackground()
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(start = if (layout.useNavigationRail) railWidth else 0.dp)
+                ) {
+                    AdaptiveContent {
+                        TabContent(
+                            tab = currentTab,
+                            padding = contentPadding,
+                            onTabChange = { currentTab = it }
+                        )
+                    }
+                }
+            }
+
+            if (layout.useNavigationRail) {
+                WaveifyNavigationRail(
+                    selectedItem = currentTab,
+                    onItemSelected = { currentTab = it },
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .onSizeChanged { railWidth = with(density) { it.width.toDp() } }
+                        .glassBar()
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(start = if (layout.useNavigationRail) railWidth else 0.dp)
+                    .onSizeChanged { bottomBarHeight = with(density) { it.height.toDp() } }
+                    .then(if (layout.useNavigationRail) Modifier else Modifier.glassBar())
+                    .then(if (layout.useNavigationRail) Modifier.navigationBarsPadding() else Modifier)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .wrapContentWidth(Alignment.CenterHorizontally)
+                        .widthIn(max = layout.maxContentWidth)
+                ) {
+                    MiniPlayer(
+                        onClick = { isFullPlayerVisible = true },
+                        floating = layout.useNavigationRail
+                    )
+                }
+                if (!layout.useNavigationRail) {
+                    NavigationBar(
+                        selectedItem = currentTab,
+                        onItemSelected = { currentTab = it }
+                    )
+                }
+            }
+        }
+    }
+
+    if (isFullPlayerVisible) {
+        PlayerModal(onDismiss = { isFullPlayerVisible = false })
     }
 }
 

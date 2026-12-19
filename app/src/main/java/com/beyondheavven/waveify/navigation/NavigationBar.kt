@@ -66,7 +66,7 @@ fun NavigationBar(
     val palette = WaveifyColors.current
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface
+        color = Color.Transparent
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             HorizontalDivider(
@@ -137,7 +137,7 @@ fun WaveifyNavigationRail(
     val palette = WaveifyColors.current
     Surface(
         modifier = modifier.fillMaxHeight(),
-        color = MaterialTheme.colorScheme.surface
+        color = Color.Transparent
     ) {
         Row {
             Column(

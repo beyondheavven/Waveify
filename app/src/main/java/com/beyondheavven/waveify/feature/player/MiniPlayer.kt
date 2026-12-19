@@ -40,12 +40,15 @@ import com.beyondheavven.waveify.core.ui.cover.CoverSize
 import com.beyondheavven.waveify.core.ui.cover.WaveifyCover
 import com.beyondheavven.waveify.core.ui.visualizer.SpectrumBars
 import com.beyondheavven.waveify.feature.player.cover.CoverTintManager
+import com.beyondheavven.waveify.core.ui.glass.glassBar
+import com.beyondheavven.waveify.core.ui.glass.glassEdge
 import com.beyondheavven.waveify.theme.WaveifyColors
 
 @Composable
 fun MiniPlayer(
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    floating: Boolean = false
 ) {
     val track = WaveifyPlayer.currentTrack
     val palette = WaveifyColors.current
@@ -65,16 +68,16 @@ fun MiniPlayer(
                 0f
             }
 
+            val shape = RoundedCornerShape(18.dp)
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp, vertical = 6.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                    .then(if (floating) Modifier.glassBar(shape) else Modifier.clip(shape))
+                    .glassEdge(shape)
                     .clickable { onClick() },
-                shape = RoundedCornerShape(16.dp),
-                color = palette.elevatedSurface,
-                border = BorderStroke(1.dp, palette.subtleBorder),
-                shadowElevation = if (palette.isDark) 0.dp else 4.dp
+                shape = shape,
+                color = palette.elevatedSurface
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Row(
