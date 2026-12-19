@@ -134,7 +134,8 @@ object SoundCloudPlayerManager {
 
             exoPlayer = ExoPlayer.Builder(context.applicationContext)
                 .setAudioAttributes(audioAttributes, true)
-                .setWakeMode(C.WAKE_MODE_LOCAL)
+                // Keeps CPU and Wi-Fi awake while streaming with the screen off (needs WAKE_LOCK).
+                .setWakeMode(C.WAKE_MODE_NETWORK)
                 .build().apply {
                 addListener(object : Player.Listener {
                     override fun onIsPlayingChanged(isPlaying: Boolean) {
