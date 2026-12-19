@@ -7,6 +7,21 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import com.beyondheavven.waveify.core.ui.adaptive.AdaptiveContent
+import com.beyondheavven.waveify.core.ui.adaptive.LocalWindowLayout
+import com.beyondheavven.waveify.core.ui.adaptive.ProvideWindowLayout
+import com.beyondheavven.waveify.navigation.WaveifyNavigationRail
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -52,53 +67,79 @@ class MainActivity : ComponentActivity() {
         setContent {
             val themeMode = AppearanceSettings.themeMode
             WaveifyTheme(themeMode = themeMode) {
-                var currentTab by rememberSaveable { mutableStateOf(NavigationItem.HOME) }
-                var isFullPlayerVisible by rememberSaveable { mutableStateOf(false) }
+                ProvideWindowLayout {
+                    val layout = LocalWindowLayout.current
+                    var currentTab by rememberSaveable { mutableStateOf(NavigationItem.HOME) }
+                    var isFullPlayerVisible by rememberSaveable { mutableStateOf(false) }
 
-                Scaffold(
-                    modifier = Modifier.fillMaxSize(),
-                    containerColor = MaterialTheme.colorScheme.background,
-                    bottomBar = {
-                        Column {
+                    val miniPlayer: @Composable () -> Unit = {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .wrapContentWidth(Alignment.CenterHorizontally)
+                                .widthIn(max = layout.maxContentWidth)
+                        ) {
                             MiniPlayer(onClick = { isFullPlayerVisible = true })
-                            NavigationBar(
+                        }
+                    }
+
+                    if (layout.useNavigationRail) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(MaterialTheme.colorScheme.background)
+                        ) {
+                            WaveifyNavigationRail(
                                 selectedItem = currentTab,
                                 onItemSelected = { currentTab = it }
                             )
+                            Scaffold(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight(),
+                                containerColor = MaterialTheme.colorScheme.background,
+                                bottomBar = {
+                                    Column(modifier = Modifier.navigationBarsPadding()) {
+                                        miniPlayer()
+                                    }
+                                }
+                            ) { innerPadding ->
+                                AdaptiveContent {
+                                    TabContent(
+                                        tab = currentTab,
+                                        padding = innerPadding,
+                                        onTabChange = { currentTab = it }
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        Scaffold(
+                            modifier = Modifier.fillMaxSize(),
+                            containerColor = MaterialTheme.colorScheme.background,
+                            bottomBar = {
+                                Column {
+                                    miniPlayer()
+                                    NavigationBar(
+                                        selectedItem = currentTab,
+                                        onItemSelected = { currentTab = it }
+                                    )
+                                }
+                            }
+                        ) { innerPadding ->
+                            AdaptiveContent {
+                                TabContent(
+                                    tab = currentTab,
+                                    padding = innerPadding,
+                                    onTabChange = { currentTab = it }
+                                )
+                            }
                         }
                     }
-                ) { innerPadding ->
-                    when (currentTab) {
-                        NavigationItem.HOME -> HomeScreen(
-                            padding = innerPadding,
-                            onNavigateToLibrary = { currentTab = NavigationItem.LIBRARY },
-                            onNavigateToProfile = { currentTab = NavigationItem.PROFILE }
-                        )
 
-                        NavigationItem.SEARCH -> SearchScreen(
-                            padding = innerPadding,
-                            onNavigateToProfile = { currentTab = NavigationItem.PROFILE }
-                        )
-
-                        NavigationItem.LIBRARY -> LibraryScreen(
-                            padding = innerPadding,
-                            onNavigationToProfile = { currentTab = NavigationItem.PROFILE }
-                        )
-
-                        NavigationItem.PROFILE -> ProfileScreen(
-                            padding = innerPadding,
-                            onNavigateToSettings = { currentTab = NavigationItem.SETTINGS }
-                        )
-
-                        NavigationItem.SETTINGS -> SettingsScreen(
-                            padding = innerPadding,
-                            onNavigateToProfile = { currentTab = NavigationItem.PROFILE }
-                        )
+                    if (isFullPlayerVisible) {
+                        PlayerModal(onDismiss = { isFullPlayerVisible = false })
                     }
-                }
-
-                if (isFullPlayerVisible) {
-                    PlayerModal(onDismiss = { isFullPlayerVisible = false })
                 }
             }
         }
@@ -107,5 +148,40 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         SpotifyPlayerManager.disconnect()
+    }
+}
+
+@Composable
+private fun TabContent(
+    tab: NavigationItem,
+    padding: PaddingValues,
+    onTabChange: (NavigationItem) -> Unit
+) {
+    when (tab) {
+        NavigationItem.HOME -> HomeScreen(
+            padding = padding,
+            onNavigateToLibrary = { onTabChange(NavigationItem.LIBRARY) },
+            onNavigateToProfile = { onTabChange(NavigationItem.PROFILE) }
+        )
+
+        NavigationItem.SEARCH -> SearchScreen(
+            padding = padding,
+            onNavigateToProfile = { onTabChange(NavigationItem.PROFILE) }
+        )
+
+        NavigationItem.LIBRARY -> LibraryScreen(
+            padding = padding,
+            onNavigationToProfile = { onTabChange(NavigationItem.PROFILE) }
+        )
+
+        NavigationItem.PROFILE -> ProfileScreen(
+            padding = padding,
+            onNavigateToSettings = { onTabChange(NavigationItem.SETTINGS) }
+        )
+
+        NavigationItem.SETTINGS -> SettingsScreen(
+            padding = padding,
+            onNavigateToProfile = { onTabChange(NavigationItem.PROFILE) }
+        )
     }
 }

@@ -26,16 +26,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.beyondheavven.waveify.feature.player.visualizer.AudioReactiveEngine
 import com.beyondheavven.waveify.feature.player.waveify.WaveifyPlayer
 import com.beyondheavven.waveify.core.ui.cover.CoverSize
 import com.beyondheavven.waveify.core.ui.cover.WaveifyCover
-import com.beyondheavven.waveify.core.ui.oscilloscope.OscilloscopeWave
+import com.beyondheavven.waveify.core.ui.visualizer.SpectrumBars
+import com.beyondheavven.waveify.feature.player.cover.CoverTintManager
 import com.beyondheavven.waveify.theme.WaveifyColors
 
 @Composable
@@ -45,6 +49,8 @@ fun MiniPlayer(
 ) {
     val track = WaveifyPlayer.currentTrack
     val palette = WaveifyColors.current
+    val audioLevels by AudioReactiveEngine.levels.collectAsState()
+    val coverTint by CoverTintManager.tint.collectAsState()
 
     AnimatedVisibility(
         visible = track != null,
@@ -103,12 +109,16 @@ fun MiniPlayer(
                             )
                         }
 
-                        OscilloscopeWave(
+                        SpectrumBars(
+                            levels = audioLevels,
                             isPlaying = WaveifyPlayer.isPlaying,
-                            waveColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
-                            strokeWidth = 1.2.dp,
-                            maxAmplitude = 4f,
-                            modifier = Modifier.width(28.dp)
+                            tint = coverTint,
+                            barCount = 5,
+                            barSpacing = 2.dp,
+                            glow = false,
+                            modifier = Modifier
+                                .width(28.dp)
+                                .height(20.dp)
                         )
 
                         Box(
