@@ -7,9 +7,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -118,6 +123,73 @@ fun NavigationBar(
                     }
                 }
             }
+        }
+    }
+}
+
+/** Side navigation for tablets, foldables and phones in landscape. */
+@Composable
+fun WaveifyNavigationRail(
+    selectedItem: NavigationItem,
+    onItemSelected: (NavigationItem) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val palette = WaveifyColors.current
+    Surface(
+        modifier = modifier.fillMaxHeight(),
+        color = MaterialTheme.colorScheme.surface
+    ) {
+        Row {
+            Column(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .width(80.dp)
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .displayCutoutPadding()
+                    .padding(vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
+            ) {
+                NavigationItem.entries.forEach { item ->
+                    val isSelected = selectedItem == item
+                    val itemColor = if (isSelected) MaterialTheme.colorScheme.primary else palette.muted
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) { onItemSelected(item) }
+                            .padding(vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(
+                            imageVector = if (isSelected) item.selectedItem else item.unselectedItem,
+                            contentDescription = item.title,
+                            tint = itemColor,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = item.title,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                            color = itemColor
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(
+                            modifier = Modifier
+                                .size(width = 14.dp, height = 2.dp)
+                                .background(
+                                    color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                    shape = RoundedCornerShape(2.dp)
+                                )
+                        )
+                    }
+                }
+            }
+            VerticalDivider(thickness = 1.dp, color = palette.subtleBorder)
         }
     }
 }

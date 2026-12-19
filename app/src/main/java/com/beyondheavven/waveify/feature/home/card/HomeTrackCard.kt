@@ -31,6 +31,7 @@ import com.beyondheavven.waveify.core.model.HomeItemType
 import com.beyondheavven.waveify.core.model.HomeItemUiModel
 import com.beyondheavven.waveify.core.ui.cover.CoverSize
 import com.beyondheavven.waveify.core.ui.cover.WaveifyCover
+import com.beyondheavven.waveify.core.ui.adaptive.LocalWindowLayout
 import com.beyondheavven.waveify.theme.WaveifyColors
 
 @Composable
@@ -50,10 +51,11 @@ fun HomeTrackCard(
         label = "cardScale"
     )
     val palette = WaveifyColors.current
+    val cardSize = LocalWindowLayout.current.cardSize
 
     Column(
         modifier = modifier
-            .width(132.dp)
+            .width(cardSize)
             .graphicsLayer(scaleX = scale, scaleY = scale)
             .clip(RoundedCornerShape(16.dp))
             .clickable(
@@ -61,12 +63,12 @@ fun HomeTrackCard(
                 indication = null
             ) { onClick() }
     ) {
-        Box(modifier = Modifier.size(132.dp)) {
+        Box(modifier = Modifier.size(cardSize)) {
             WaveifyCover(
                 coverUrl = item.coverUrl,
                 size = CoverSize.MEDIUM,
                 shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.size(132.dp)
+                modifier = Modifier.size(cardSize)
             )
 
             if (item.type != HomeItemType.TRACK) {
