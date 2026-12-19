@@ -1,6 +1,7 @@
 package com.beyondheavven.waveify.feature.player.spotify
 
 import android.content.Context
+import android.os.SystemClock
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +24,11 @@ object SpotifyPlayerManager {
     var isPlaying by mutableStateOf(false)
         private set
 
+    /** The track we asked Spotify to play, and when it should end if it keeps playing. */
+    private var expectedUri: String? = null
+    private var expectedEndAtMs: Long? = null
+    private const val END_TOLERANCE_MS = 3_000L
+
 
     fun connect(context: Context, onConnected: (() -> Unit)? = null) {
         if (spotifyAppRemote?.isConnected == true) {
@@ -42,6 +48,21 @@ object SpotifyPlayerManager {
                 Log.d(TAG, "SpotifyAppRemote loaded successfully")
 
                 appRemote?.playerApi?.subscribeToPlayerState()?.setEventCallback { playerState ->
+                    val trackUri = playerState.track?.uri
+                    if (detectTrackEnd(trackUri, playerState.isPaused, playerState.playbackPosition)) {
+                        expectedUri = null
+                        expectedEndAtMs = null
+                        WaveifyPlayer.onTrackEnded()
+                        return@setEventCallback
+                    }
+                    if (trackUri != null && trackUri == expectedUri) {
+                        val duration = playerState.track?.duration ?: 0L
+                        expectedEndAtMs = if (!playerState.isPaused && duration > 0) {
+                            SystemClock.elapsedRealtime() + (duration - playerState.playbackPosition)
+                        } else {
+                            null
+                        }
+                    }
                     isPlaying = !playerState.isPaused
                     playerState.track?.duration?.let { dur ->
                         if (dur > 0) WaveifyPlayer.updateDuration(dur)
@@ -61,6 +82,20 @@ object SpotifyPlayerManager {
         })
     }
 
+    /**
+     * Spotify plays in its own app and moves on by itself (autoplay), so the end of our track is
+     * inferred: it was due to end by now and Spotify either switched to another track or
+     * stopped at the beginning of ours.
+     */
+    private fun detectTrackEnd(trackUri: String?, isPaused: Boolean, positionMs: Long): Boolean {
+        val expected = expectedUri ?: return false
+        val endAt = expectedEndAtMs ?: return false
+        val dueToEnd = SystemClock.elapsedRealtime() >= endAt - END_TOLERANCE_MS
+        val movedOn = trackUri != null && trackUri != expected
+        val stoppedAtStart = trackUri == expected && isPaused && positionMs < 1_000L
+        return dueToEnd && (movedOn || stoppedAtStart)
+    }
+
     internal fun normalizeSpotifyUri(uriOrId: String): String = when {
         uriOrId.startsWith("spotify:") -> uriOrId
         else -> "spotify:track:$uriOrId"
@@ -68,6 +103,8 @@ object SpotifyPlayerManager {
 
     fun play(uriOrId: String, context: Context? = null){
         val uri = normalizeSpotifyUri(uriOrId)
+        expectedUri = uri
+        expectedEndAtMs = null
 
         if (spotifyAppRemote?.isConnected == true) {
             Log.d(TAG, "Playing thru App Remote SDK: $uri")
