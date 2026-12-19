@@ -2,6 +2,7 @@ package com.beyondheavven.waveify.feature.player.waveify
 
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +26,9 @@ import kotlin.time.Duration.Companion.milliseconds
 object WaveifyPlayer {
 
     private const val RESTART_THRESHOLD_MS = 3_000L
+
+    /** How often the playback position is refreshed; progress bars animate between ticks. */
+    const val TICK_MS = 250L
 
     private val scope = CoroutineScope(Dispatchers.Main.immediate)
 
@@ -199,7 +203,11 @@ object WaveifyPlayer {
     private fun startProgressTicker() {
         progressJob?.cancel()
         progressJob = scope.launch {
+            var lastTick = SystemClock.elapsedRealtime()
             while (isActive) {
+                val now = SystemClock.elapsedRealtime()
+                val elapsed = now - lastTick
+                lastTick = now
                 if (isPlaying && !isScrubbing) {
                     when(currentTrack?.source) {
                         TrackSource.SOUNDCLOUD -> {
@@ -210,12 +218,13 @@ object WaveifyPlayer {
                         }
 
                         TrackSource.SPOTIFY -> {
-                            currentPositionMs += 1000L
+                            // Spotify plays in its own app; advance by the real time that passed.
+                            currentPositionMs += elapsed
                         }
                         else -> Unit
                     }
                 }
-                delay(1000L.milliseconds)
+                delay(TICK_MS.milliseconds)
             }
         }
     }

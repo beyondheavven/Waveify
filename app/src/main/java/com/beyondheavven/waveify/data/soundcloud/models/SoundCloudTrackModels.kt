@@ -21,7 +21,11 @@ data class SoundCloudTrackModel(
     val user: SoundCloudUserModel,
 
     @SerializedName("media")
-    val media: SoundCloudMediaModel? = null
+    val media: SoundCloudMediaModel? = null,
+
+    /** "ALLOW" for full tracks, "SNIP" for 30-second Go+ previews. */
+    @SerializedName("policy")
+    val policy: String? = null
 )
 
 data class SoundCloudMediaModel(

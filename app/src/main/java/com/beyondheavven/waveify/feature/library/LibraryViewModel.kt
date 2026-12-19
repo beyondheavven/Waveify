@@ -57,6 +57,10 @@ class LibraryViewModel(
 
     private var soundCloudTracks by mutableStateOf<List<TrackUiModel>>(emptyList())
 
+    /** Every loaded library track from both services, for matching in search. */
+    val allTracks: List<TrackUiModel>
+        get() = interleaveTracks(spotifyTracks, soundCloudTracks)
+
     val filteredTracks: List<TrackUiModel>
         get() {
             val sourceFilter = when(selectedFilter){

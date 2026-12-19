@@ -29,10 +29,13 @@ import kotlin.math.sin
  * Rounded spectrum bars mirrored around the centre line, bass on the left. Coloured with the
  * cover's accents. Bars glide between audio frames at the display's frame rate, so the
  * 20 fps audio capture still looks smooth. Without real audio a gentle synthetic pulse plays.
+ *
+ * [levels] is read only inside the frame loop, so new audio frames redraw the bars without
+ * recomposing the screen that hosts them.
  */
 @Composable
 fun SpectrumBars(
-    levels: AudioLevels,
+    levels: () -> AudioLevels,
     isPlaying: Boolean,
     tint: CoverTint,
     barCount: Int,
@@ -42,19 +45,28 @@ fun SpectrumBars(
 ) {
     val currentLevels by rememberUpdatedState(levels)
     val playing by rememberUpdatedState(isPlaying)
-    val beatFlash by rememberBeatFlash(levels.beatCount, levels.beatStrength, fadeMillis = 360)
 
     val display = remember(barCount) { FloatArray(barCount) }
     val target = remember(barCount) { FloatArray(barCount) }
     var frameTick by remember { mutableLongStateOf(0L) }
+    // Beat flash lives in the frame loop too: it jumps on a new beat and fades over ~360 ms.
+    val flashState = remember { FloatArray(1) }
 
     LaunchedEffect(barCount) {
         var lastNanos = 0L
+        var lastBeat = -1
         while (true) {
             withFrameNanos { now ->
                 val dt = if (lastNanos == 0L) 0.016f else ((now - lastNanos) / 1e9f).coerceIn(0f, 0.1f)
                 lastNanos = now
-                val audio = currentLevels
+                val audio = currentLevels()
+                if (lastBeat == -1) lastBeat = audio.beatCount
+                if (audio.beatCount != lastBeat) {
+                    lastBeat = audio.beatCount
+                    flashState[0] = (0.6f + 0.4f * audio.beatStrength).coerceIn(0f, 1f)
+                } else {
+                    flashState[0] = max(0f, flashState[0] - dt / FLASH_SECONDS)
+                }
                 val real = playing && audio.hasSignal && audio.bands.isNotEmpty()
                 when {
                     real -> groupBands(audio.bands, target)
@@ -78,7 +90,7 @@ fun SpectrumBars(
 
     Canvas(modifier = modifier) {
         frameTick // read so every animation frame redraws
-        val flash = if (isPlaying) beatFlash else 0f
+        val flash = if (isPlaying) flashState[0] else 0f
         val spacing = barSpacing.toPx()
         val barWidth = max(1f, (size.width - spacing * (barCount - 1)) / barCount)
         val centerY = size.height / 2f
@@ -109,6 +121,8 @@ fun SpectrumBars(
         }
     }
 }
+
+private const val FLASH_SECONDS = 0.36f
 
 /** Squeezes the analyser's bands into [out].size bars, taking the loudest band of each group. */
 private fun groupBands(bands: FloatArray, out: FloatArray) {
