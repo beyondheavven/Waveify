@@ -1,6 +1,8 @@
 package com.beyondheavven.waveify.feature.library.components
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -14,6 +16,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.beyondheavven.waveify.theme.WaveifyColors
 
@@ -21,8 +25,11 @@ import com.beyondheavven.waveify.theme.WaveifyColors
 fun LibrarySearchBar(
     query: String,
     onQueryChange: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    placeholder: String = "Search tracks or artists",
+    onSearch: (() -> Unit)? = null
 ) {
+    val keyboard = LocalSoftwareKeyboardController.current
     val palette = WaveifyColors.current
 
     OutlinedTextField(
@@ -30,7 +37,7 @@ fun LibrarySearchBar(
         onValueChange = onQueryChange,
         placeholder = {
             Text(
-                "Search tracks or artists",
+                placeholder,
                 style = MaterialTheme.typography.bodyMedium,
                 color = palette.muted
             )
@@ -54,6 +61,11 @@ fun LibrarySearchBar(
             }
         },
         singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = {
+            onSearch?.invoke()
+            keyboard?.hide()
+        }),
         shape = RoundedCornerShape(14.dp),
         textStyle = MaterialTheme.typography.bodyMedium.copy(
             color = MaterialTheme.colorScheme.onSurface

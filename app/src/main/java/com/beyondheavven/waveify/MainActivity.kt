@@ -1,4 +1,10 @@
 ﻿package com.beyondheavven.waveify
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import android.Manifest
 import android.os.Build
 import android.os.Bundle
@@ -123,11 +129,22 @@ private fun WaveifyApp() {
                         .padding(start = if (layout.useNavigationRail) railWidth else 0.dp)
                 ) {
                     AdaptiveContent {
-                        TabContent(
-                            tab = currentTab,
-                            padding = contentPadding,
-                            onTabChange = { currentTab = it }
-                        )
+                        // Screens cross-fade with a slight rise instead of snapping.
+                        AnimatedContent(
+                            targetState = currentTab,
+                            transitionSpec = {
+                                (fadeIn(tween(220, delayMillis = 40)) +
+                                    slideInVertically(tween(260)) { it / 40 }) togetherWith
+                                    fadeOut(tween(120))
+                            },
+                            label = "tab"
+                        ) { tab ->
+                            TabContent(
+                                tab = tab,
+                                padding = contentPadding,
+                                onTabChange = { currentTab = it }
+                            )
+                        }
                     }
                 }
             }

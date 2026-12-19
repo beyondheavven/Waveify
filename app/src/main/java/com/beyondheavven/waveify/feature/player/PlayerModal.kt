@@ -137,50 +137,17 @@ fun PlayerModal(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        val audioLevels by AudioReactiveEngine.levels.collectAsState()
         val coverTint by CoverTintManager.tint.collectAsState()
         WaveifyVisualizer(
             isPlaying = isPlaying,
-            levels = audioLevels,
+            levels = { AudioReactiveEngine.levels.value },
             tint = coverTint,
             modifier = Modifier.fillMaxWidth()
         )
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        val totalDuration = WaveifyPlayer.durationMs.coerceAtLeast(1L)
-        val currentPos = WaveifyPlayer.displayPositionMs.coerceIn(0L, totalDuration)
-
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Slider(
-                value = currentPos.toFloat(),
-                onValueChange = { WaveifyPlayer.onScrub(it.toLong()) },
-                onValueChangeFinished = { WaveifyPlayer.onScrubFinished() },
-                valueRange = 0f..totalDuration.toFloat(),
-                colors = SliderDefaults.colors(
-                    thumbColor = MaterialTheme.colorScheme.primary,
-                    activeTrackColor = MaterialTheme.colorScheme.primary,
-                    inactiveTrackColor = palette.waveGrid
-                )
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = formatDuration(currentPos),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = palette.muted
-                )
-                Text(
-                    text = formatDuration(totalDuration),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = palette.muted
-                )
-            }
-        }
+        PlaybackProgress()
 
         Spacer(modifier = Modifier.height(24.dp))
 
@@ -354,7 +321,7 @@ fun PlayerModal(
 private fun PlayerBackdrop(coverUrl: String?, modifier: Modifier = Modifier) {
     val palette = WaveifyColors.current
     Box(modifier = modifier) {
-        AuroraBackground(modifier = Modifier.matchParentSize())
+        AuroraBackground(modifier = Modifier.matchParentSize(), animated = true)
         // Modifier.blur needs Android 12+; on older versions the sharp cover would be too busy.
         if (!coverUrl.isNullOrEmpty() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             AsyncImage(
@@ -379,5 +346,47 @@ private fun PlayerBackdrop(coverUrl: String?, modifier: Modifier = Modifier) {
                     )
                 )
         )
+    }
+}
+
+/**
+ * Seek bar and times. Kept in its own composable so the 4-per-second position ticks only
+ * recompose this, not the whole player sheet.
+ */
+@Composable
+private fun PlaybackProgress() {
+    val palette = WaveifyColors.current
+    val totalDuration = WaveifyPlayer.durationMs.coerceAtLeast(1L)
+    val currentPos = WaveifyPlayer.displayPositionMs.coerceIn(0L, totalDuration)
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Slider(
+            value = currentPos.toFloat(),
+            onValueChange = { WaveifyPlayer.onScrub(it.toLong()) },
+            onValueChangeFinished = { WaveifyPlayer.onScrubFinished() },
+            valueRange = 0f..totalDuration.toFloat(),
+            colors = SliderDefaults.colors(
+                thumbColor = MaterialTheme.colorScheme.primary,
+                activeTrackColor = MaterialTheme.colorScheme.primary,
+                inactiveTrackColor = palette.waveGrid
+            )
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = formatDuration(currentPos),
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.muted
+            )
+            Text(
+                text = formatDuration(totalDuration),
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.muted
+            )
+        }
     }
 }

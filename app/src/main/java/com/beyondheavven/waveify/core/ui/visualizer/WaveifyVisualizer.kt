@@ -20,7 +20,7 @@ import com.beyondheavven.waveify.core.color.CoverTint
 @Composable
 fun WaveifyVisualizer(
     isPlaying: Boolean,
-    levels: AudioLevels,
+    levels: () -> AudioLevels,
     tint: CoverTint,
     modifier: Modifier = Modifier
 ) {

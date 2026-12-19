@@ -11,7 +11,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,25 +39,33 @@ import kotlin.math.sin
 val LocalHazeState = staticCompositionLocalOf<HazeState?> { null }
 
 /**
- * Full-screen backdrop: the deep glass base with slowly drifting glows in the current cover's
- * colours. Everything glassy in the app sits on top of this.
+ * Full-screen backdrop: the deep glass base with glows in the current cover's colours.
+ * Everything glassy in the app sits on top of this.
+ *
+ * With [animated] the glows drift slowly. The main screens keep it still: the glass bars blur
+ * this backdrop, and a moving backdrop would force that blur to be redone on every frame.
  */
 @Composable
-fun AuroraBackground(modifier: Modifier = Modifier) {
+fun AuroraBackground(modifier: Modifier = Modifier, animated: Boolean = false) {
     val palette = WaveifyColors.current
     val accents = LocalGlassAccents.current
-    val drift by rememberInfiniteTransition(label = "aurora").animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(24_000, easing = LinearEasing), RepeatMode.Restart),
-        label = "auroraDrift"
-    )
+    val drift: State<Float> = if (animated) {
+        rememberInfiniteTransition(label = "aurora").animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(24_000, easing = LinearEasing), RepeatMode.Restart),
+            label = "auroraDrift"
+        )
+    } else {
+        remember { mutableFloatStateOf(0.1f) }
+    }
     val glowAlpha = if (palette.isDark) 0.55f else 0.35f
     val blend = lerp(accents.primary, accents.secondary, 0.5f)
 
     Canvas(modifier = modifier.fillMaxSize()) {
         drawRect(palette.glassBase)
-        val angle = drift * 2f * PI.toFloat()
+        // Read in the draw phase: drifting only redraws, it never recomposes.
+        val angle = drift.value * 2f * PI.toFloat()
         val r = max(size.width, size.height)
 
         fun glow(color: Color, cx: Float, cy: Float, radius: Float, alpha: Float) {

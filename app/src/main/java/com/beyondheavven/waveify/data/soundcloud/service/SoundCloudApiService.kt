@@ -61,7 +61,10 @@ interface SoundCloudApiService {
         query: String,
 
         @Query("limit")
-        limit: Int = 20
+        limit: Int = 20,
+
+        @Query("offset")
+        offset: Int = 0
     ): SoundCloudSearchTracksResponse
 
     @GET("search/tracks")

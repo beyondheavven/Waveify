@@ -5,6 +5,7 @@ import com.beyondheavven.waveify.data.spotify.models.SpotifyArtistTopTracksRespo
 import com.beyondheavven.waveify.data.spotify.models.SpotifySavedTracksResponse
 import com.beyondheavven.waveify.data.spotify.models.SpotifySearchAlbumsResponse
 import com.beyondheavven.waveify.data.spotify.models.SpotifySearchPlaylistsResponse
+import com.beyondheavven.waveify.data.spotify.models.SpotifySearchTracksResponse
 import com.beyondheavven.waveify.data.spotify.models.SpotifyTopArtistsResponse
 import com.beyondheavven.waveify.data.spotify.models.SpotifyTopTracksResponse
 import com.beyondheavven.waveify.data.spotify.models.SpotifyUserPlaylistsResponse
@@ -48,6 +49,19 @@ interface SpotifyApiService {
         @Query("limit")
         limit: Int = 10
     ): SpotifySearchPlaylistsResponse
+
+    /** Catalog track search. Since February 2026 Spotify caps `limit` at 10 per page. */
+    @GET("v1/search")
+    suspend fun searchTracks(
+        @Query("q")
+        query: String,
+        @Query("type")
+        type: String = "track",
+        @Query("limit")
+        limit: Int = 10,
+        @Query("offset")
+        offset: Int = 0
+    ): SpotifySearchTracksResponse
 
     @GET("v1/me/top/tracks")
     suspend fun getTopTracks(

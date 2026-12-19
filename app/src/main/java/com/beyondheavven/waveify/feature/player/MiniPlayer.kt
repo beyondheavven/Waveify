@@ -1,5 +1,9 @@
 package com.beyondheavven.waveify.feature.player
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -52,7 +56,6 @@ fun MiniPlayer(
 ) {
     val track = WaveifyPlayer.currentTrack
     val palette = WaveifyColors.current
-    val audioLevels by AudioReactiveEngine.levels.collectAsState()
     val coverTint by CoverTintManager.tint.collectAsState()
 
     AnimatedVisibility(
@@ -62,12 +65,6 @@ fun MiniPlayer(
         modifier = modifier
     ) {
         if (track != null) {
-            val progress = if (WaveifyPlayer.durationMs > 0) {
-                (WaveifyPlayer.currentPositionMs.toFloat() / WaveifyPlayer.durationMs).coerceIn(0f, 1f)
-            } else {
-                0f
-            }
-
             val shape = RoundedCornerShape(18.dp)
             Surface(
                 modifier = Modifier
@@ -113,7 +110,7 @@ fun MiniPlayer(
                         }
 
                         SpectrumBars(
-                            levels = audioLevels,
+                            levels = { AudioReactiveEngine.levels.value },
                             isPlaying = WaveifyPlayer.isPlaying,
                             tint = coverTint,
                             barCount = 5,
@@ -145,16 +142,36 @@ fun MiniPlayer(
                         }
                     }
 
-                    LinearProgressIndicator(
-                        progress = { progress },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(2.dp),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = palette.waveGrid
-                    )
+                    MiniProgress()
                 }
             }
         }
     }
+}
+
+/**
+ * Its own composable so position ticks recompose only this bar, not the whole mini player.
+ * The bar glides between ticks instead of jumping.
+ */
+@Composable
+private fun MiniProgress() {
+    val palette = WaveifyColors.current
+    val target = if (WaveifyPlayer.durationMs > 0) {
+        (WaveifyPlayer.currentPositionMs.toFloat() / WaveifyPlayer.durationMs).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+    val progress = animateFloatAsState(
+        targetValue = target,
+        animationSpec = if (target == 0f) snap() else tween(WaveifyPlayer.TICK_MS.toInt(), easing = LinearEasing),
+        label = "miniProgress"
+    )
+    LinearProgressIndicator(
+        progress = { progress.value },
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(2.dp),
+        color = MaterialTheme.colorScheme.primary,
+        trackColor = palette.waveGrid
+    )
 }
